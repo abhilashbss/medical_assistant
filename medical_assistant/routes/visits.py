@@ -1,13 +1,19 @@
 import uuid
+from datetime import date, datetime
 from medical_assistant.db.session import get_db
-from datetime import datetime
 
 def create_visit(data, user_id="test_user", db_conn=None):
+    if not user_id:
+        return 401
     conn = db_conn or get_db()
     try:
         cursor = conn.cursor()
         visit_id = str(uuid.uuid4())
         
+        # Simple validation for required fields
+        if "visit_date" not in data or "doctor_name" not in data:
+            return 422
+            
         # Basic validation for visit_date to match schema CHECK constraint
         visit_date = data.get("visit_date")
         
@@ -21,7 +27,7 @@ def create_visit(data, user_id="test_user", db_conn=None):
         row = cursor.fetchone()
         return (201, dict(row))
     except Exception as e:
-        return (422, str(e))
+        return (422, {"error": str(e)})
     finally:
         if not db_conn:
             conn.close()
@@ -33,7 +39,7 @@ def get_visit(visit_id, db_conn=None):
         cursor.execute("SELECT * FROM visits WHERE id = ?", (visit_id,))
         row = cursor.fetchone()
         if not row:
-            return 404, None
+            return (404, None)
         
         visit = dict(row)
         
@@ -42,7 +48,7 @@ def get_visit(visit_id, db_conn=None):
         meds = [dict(r) for r in cursor.fetchall()]
         visit["medications"] = meds
         
-        return 200, visit
+        return (200, visit)
     finally:
         if not db_conn:
             conn.close()
@@ -85,16 +91,21 @@ def update_visit(visit_id, data, db_conn=None):
         if not cursor.fetchone():
             return 404
             
-        allowed_fields = ["visit_date", "doctor_name", "specialty", "facility", "reason", "diagnosis", "notes"]
+        # Build update query
         fields = []
         params = []
+        # Filter data to only include allowed columns to prevent SQL injection via column names
+        allowed_columns = {
+            "visit_date", "doctor_name", "specialty", 
+            "facility", "reason", "diagnosis", "notes"
+        }
         for k, v in data.items():
-            if k in allowed_fields:
+            if k in allowed_columns:
                 fields.append(f"{k} = ?")
                 params.append(v)
         
         if not fields:
-            return 200
+            return (200, None)
             
         params.append(datetime.now().isoformat())
         query = f"UPDATE visits SET {', '.join(fields)}, updated_at = ? WHERE id = ?"
@@ -102,11 +113,12 @@ def update_visit(visit_id, data, db_conn=None):
         
         cursor.execute(query, tuple(params))
         conn.commit()
-        return 200
+        
+        cursor.execute("SELECT * FROM visits WHERE id = ?", (visit_id,))
+        return (200, dict(cursor.fetchone()))
     finally:
         if not db_conn:
             conn.close()
-
 
 def delete_visit(visit_id, db_conn=None):
     conn = db_conn or get_db()
