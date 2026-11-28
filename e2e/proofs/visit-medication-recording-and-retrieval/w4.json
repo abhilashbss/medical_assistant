@@ -1,0 +1,32 @@
+{
+  "workflow": 4,
+  "hash": "213e792b16",
+  "rung": 4,
+  "setup": [
+    {
+      "id": "setup1",
+      "do": "shell",
+      "run": "python -c \"import uuid; from medical_assistant.db.session import get_db; conn = get_db(); cursor = conn.cursor(); visit_id = 'visit-789'; cursor.execute('INSERT OR REPLACE INTO visits (id, user_id, visit_date, doctor_name) VALUES (?, ?, ?, ?)', (visit_id, 'test_user', '2023-01-01', 'Dr. Smith')); conn.commit(); print(visit_id)\"",
+      "save": {
+        "visitId": "output"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "do": "http",
+      "method": "GET",
+      "path": "/visits/{{visitId}}",
+      "expect": {
+        "status": 200,
+        "json": {
+          "medications": []
+        }
+      }
+    }
+  ],
+  "feature": "Visit medication recording and retrieval",
+  "title": "Retrieve visit with no medications",
+  "proven": "2026-11-28"
+}

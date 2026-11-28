@@ -1,0 +1,34 @@
+{
+  "workflow": 3,
+  "hash": "c25dbda358",
+  "rung": 4,
+  "setup": [
+    {
+      "id": "setup1",
+      "do": "shell",
+      "run": "python -c \"import uuid; from medical_assistant.db.session import get_db; conn = get_db(); cursor = conn.cursor(); visit_id = 'visit-456'; cursor.execute('INSERT OR REPLACE INTO visits (id, user_id, visit_date, doctor_name) VALUES (?, ?, ?, ?)', (visit_id, 'test_user', '2023-01-01', 'Dr. Smith')); conn.commit(); print(visit_id)\"",
+      "save": {
+        "visitId": "output"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "do": "http",
+      "method": "POST",
+      "path": "/visits/{{visitId}}/medications",
+      "json": {
+        "drug": "Aspirin",
+        "frequency": "once daily",
+        "start_date": "2023-01-01"
+      },
+      "expect": {
+        "status": 400
+      }
+    }
+  ],
+  "feature": "Visit medication recording and retrieval",
+  "title": "Attempt to record medication with missing required fields",
+  "proven": "2026-11-28"
+}
