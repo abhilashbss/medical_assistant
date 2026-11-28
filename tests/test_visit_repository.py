@@ -104,3 +104,29 @@ async def test_list_visits_ordering(repository):
     # Most recent first
     assert visits[0]["visit_date"] >= visits[1]["visit_date"]
     assert visits[1]["visit_date"] >= visits[2]["visit_date"]
+
+@pytest.mark.asyncio
+async def test_get_visit_with_medications(repository, db):
+    # Create a visit
+    visit_data = VisitCreate(visit_date=date.today(), doctor_name="Dr. Smith")
+    user_id = "user_123"
+    saved_visit = await repository.create(user_id, visit_data)
+    visit_id = saved_visit["id"]
+
+    # Associate medications
+    meds = [
+        ("med1", "Drug A", "10mg", "Once daily", date.today()),
+        ("med2", "Drug B", "20mg", "Twice daily", date.today())
+    ]
+    for mid, drug, dose, freq, start in meds:
+        await db.execute(
+            "INSERT INTO medications (id, visit_id, drug, dose, frequency, start_date) VALUES (?, ?, ?, ?, ?, ?)",
+            (mid, visit_id, drug, dose, freq, start)
+        )
+    await db.commit()
+
+    retrieved = await repository.get_by_id(visit_id, user_id)
+    assert retrieved is not None
+    assert "medications" in retrieved
+    assert len(retrieved["medications"]) == 2
+    assert retrieved["medications"][0]["drug"] in ["Drug A", "Drug B"]
