@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS visits (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
-    visit_date DATE NOT NULL CHECK(visit_date <= date('now')),
+    visit_date DATE NOT NULL,
     doctor_name TEXT NOT NULL,
     specialty TEXT,
     facility TEXT,
