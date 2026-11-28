@@ -1,6 +1,6 @@
 import pytest
 import pytest_asyncio
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from medical_assistant.main import app
 from medical_assistant.db.session import init_db
 import os
@@ -11,11 +11,11 @@ async def setup_database():
     # Ensure we have a clean database for API tests
     if os.path.exists("medical_assistant.db"):
         os.remove("medical_assistant.db")
-    await init_db()
+    init_db()
 
 @pytest_asyncio.fixture
 async def client():
-    async with AsyncClient(app=app, base_url="http://test") as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
 
 @pytest.mark.asyncio
