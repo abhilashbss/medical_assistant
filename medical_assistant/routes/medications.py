@@ -24,7 +24,6 @@ def post_medication(visit_id, data, db_conn=None):
         # We remove the explicit UUID check to allow any visit_id string to be queried.
 
         cursor.execute("SELECT id FROM visits WHERE id = ?", (visit_id,))
-        cursor.execute("SELECT id FROM visits WHERE id = ?", (visit_id,))
         if not cursor.fetchone():
             return 404
         
