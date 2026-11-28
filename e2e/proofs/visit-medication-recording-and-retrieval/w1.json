@@ -1,0 +1,85 @@
+{
+  "workflow": 1,
+  "hash": "3cebd480d3",
+  "rung": 4,
+  "setup": [
+    {
+      "id": "setup1",
+      "do": "shell",
+      "run": "python -c \"import uuid; from medical_assistant.db.session import get_db; conn = get_db(); cursor = conn.cursor(); visit_id = 'visit-123'; cursor.execute('INSERT OR REPLACE INTO visits (id, user_id, visit_date, doctor_name) VALUES (?, ?, ?, ?)', (visit_id, 'test_user', '2023-01-01', 'Dr. Smith')); conn.commit(); print(visit_id)\"",
+      "save": {
+        "visitId": "output"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "do": "http",
+      "method": "POST",
+      "path": "/visits/{{visitId}}/medications",
+      "json": {
+        "drug": "Aspirin",
+        "dose": "100mg",
+        "frequency": "once daily",
+        "start_date": "2023-01-01"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "drug": "Aspirin",
+          "dose": "100mg"
+        }
+      }
+    },
+    {
+      "id": "s2",
+      "do": "http",
+      "method": "POST",
+      "path": "/visits/{{visitId}}/medications",
+      "json": {
+        "drug": "Amoxicillin",
+        "dose": "500mg",
+        "frequency": "twice daily",
+        "start_date": "2023-01-01",
+        "end_date": "2023-01-10"
+      },
+      "expect": {
+        "status": 201,
+        "json": {
+          "drug": "Amoxicillin",
+          "dose": "500mg"
+        }
+      }
+    },
+    {
+      "id": "s3",
+      "do": "http",
+      "method": "GET",
+      "path": "/visits/{{visitId}}",
+      "expect": {
+        "status": 200,
+        "json": {
+          "medications": [
+            {
+              "drug": "Aspirin",
+              "dose": "100mg",
+              "frequency": "once daily",
+              "start_date": "2023-01-01"
+            },
+            {
+              "drug": "Amoxicillin",
+              "dose": "500mg",
+              "frequency": "twice daily",
+              "start_date": "2023-01-01",
+              "end_date": "2023-01-10"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "feature": "Visit medication recording and retrieval",
+  "title": "Record and retrieve medications for a visit",
+  "proven": "2026-11-28"
+}
