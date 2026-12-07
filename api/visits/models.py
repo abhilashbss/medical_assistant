@@ -1,6 +1,6 @@
-from sqlalchemy import Column, Integer, String, Date, DateTime, func
+from sqlalchemy import Column, Integer, String, Date, DateTime, ForeignKey, func
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy.orm import sessionmaker, declarative_base, relationship
 from datetime import datetime
 
 Base = declarative_base()
@@ -20,12 +20,34 @@ class Visit(Base):
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
+    medications = relationship("VisitMedication", back_populates="visit")
+
+class Medication(Base):
+    __tablename__ = "medications"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(String, nullable=False, index=True)
+    name = Column(String, nullable=False)
+    dosage = Column(String)
+    frequency = Column(String)
+    duration = Column(String)
+    created_at = Column(DateTime, server_default=func.now())
+
+    visit_links = relationship("VisitMedication", back_populates="medication")
+
+class VisitMedication(Base):
+    __tablename__ = "visit_medications"
+
+    visit_id = Column(Integer, ForeignKey("visits.id", ondelete="CASCADE"), primary_key=True)
+    medication_id = Column(Integer, ForeignKey("medications.id", ondelete="CASCADE"), primary_key=True)
+
+    visit = relationship("Visit", back_populates="medications")
+    medication = relationship("Medication", back_populates="visit_links")
+
 DATABASE_URL = "sqlite+aiosqlite:///./test.db"
 engine = create_async_engine(DATABASE_URL)
 AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 async def init_db():
     async with engine.begin() as conn:
-        # In a real app, we'd use Alembic or run the SQL file.
-        # For this unit, we'll ensure the table exists.
         await conn.run_sync(Base.metadata.create_all)
