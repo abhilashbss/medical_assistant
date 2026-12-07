@@ -1,0 +1,26 @@
+{
+  "workflow": 2,
+  "hash": "5825ca2f32",
+  "rung": 4,
+  "setup": [],
+  "steps": [
+    {
+      "id": "s1",
+      "do": "http",
+      "method": "POST",
+      "path": "/visits/00000000-0000-0000-0000-000000000000/medications",
+      "json": {
+        "drug": "Aspirin",
+        "dose": "100mg",
+        "frequency": "once daily",
+        "start_date": "2023-01-01"
+      },
+      "expect": {
+        "status": 404
+      }
+    }
+  ],
+  "feature": "Visit medication recording and retrieval",
+  "title": "Attempt to record medication for non-existent visit",
+  "proven": "2026-12-07"
+}

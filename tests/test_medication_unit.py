@@ -88,12 +88,19 @@ def test_u1_c2_record_medication_with_end_date(mem_db):
 
 def test_u1_c3_rejects_non_existent_visit(mem_db):
     """AC3: Given a visit ID that does not exist, attempting to record a medication returns a 404."""
+    # Test with a valid UUID that doesn't exist
     visit_id = str(uuid.uuid4())
     payload = {"drug": "Drug A", "dose": "10mg", "frequency": "Once daily", "start_date": "2023-01-01"}
     
     response = post_medication(visit_id, payload, db_conn=mem_db)
     
     assert response == 404
+
+    # Test with a non-UUID string that doesn't exist
+    visit_id_non_uuid = "visit-123"
+    response_non_uuid = post_medication(visit_id_non_uuid, payload, db_conn=mem_db)
+    
+    assert response_non_uuid == 404
 
 def test_u1_c4_rejects_missing_fields(mem_db):
     """AC4: Given a request missing required fields, the API returns a 400."""
