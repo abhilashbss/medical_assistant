@@ -44,7 +44,7 @@ class VisitMedication(Base):
     visit = relationship("Visit", back_populates="medications")
     medication = relationship("Medication", back_populates="visit_links")
 
-DATABASE_URL = "sqlite+aiosqlite:///./test.db"
+DATABASE_URL = "sqlite+aiosqlite:///./test_functional.db"
 engine = create_async_engine(DATABASE_URL)
 AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 

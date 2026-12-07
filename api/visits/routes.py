@@ -5,6 +5,7 @@ from pydantic import BaseModel, field_validator
 from datetime import date
 from typing import List
 from .models import AsyncSessionLocal, Visit
+from .visit_repository import VisitRepository
 
 router = APIRouter(prefix="/visits", tags=["visits"])
 
@@ -67,16 +68,34 @@ async def create_visit(visit: VisitCreate, request: Request, db: AsyncSession = 
     return db_visit
 
 @router.get("/", response_model=List[VisitResponse])
-async def list_visits(request: Request, db: AsyncSession = Depends(get_db)):
+async def list_visits(
+    request: Request, 
+    start_date: str | None = None, 
+    end_date: str | None = None, 
+    doctor_name: str | None = None, 
+    specialty: str | None = None, 
+    db: AsyncSession = Depends(get_db)
+):
     user_id = request.headers.get("user_id")
     if not user_id:
         raise HTTPException(status_code=401, detail="User not authenticated")
     
-    # Use desc() explicitly
-    result = await db.execute(
-        select(Visit).where(Visit.user_id == user_id).order_by(desc(Visit.visit_date))
+    try:
+        if start_date:
+            start_date = date.fromisoformat(start_date)
+        if end_date:
+            end_date = date.fromisoformat(end_date)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid date format. Use YYYY-MM-DD")
+    
+    repo = VisitRepository(db)
+    return await repo.get_filtered(
+        user_id=user_id, 
+        start_date=start_date, 
+        end_date=end_date, 
+        doctor_name=doctor_name, 
+        specialty=specialty
     )
-    return result.scalars().all()
 
 @router.get("/{visit_id}", response_model=VisitResponse)
 async def get_visit(visit_id: int, request: Request, db: AsyncSession = Depends(get_db)):
