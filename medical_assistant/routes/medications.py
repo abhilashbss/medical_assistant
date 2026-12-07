@@ -4,37 +4,55 @@ from medical_assistant.models.medication import Medication, MedicationCreate
 from pydantic import ValidationError
 
 def post_medication(visit_id, data, db_conn=None):
-    if isinstance(data, dict):
-        try:
-            # Validate request body using MedicationCreate schema
-            med_create = MedicationCreate(**data)
-        except (ValidationError, TypeError):
-            return 400
+    if db_conn:
+        conn = db_conn
     else:
-        med_create = data
+        with get_db() as conn:
+            # Check if visit exists
+            cursor = conn.cursor()
+            cursor.execute("SELECT id FROM visits WHERE id = ?", (visit_id,))
+            if not cursor.fetchone():
+                return 404
+            
+            # Validate request body
+            if isinstance(data, dict):
+                try:
+                    med_create = MedicationCreate(**data)
+                except (ValidationError, TypeError):
+                    return 400
+            else:
+                med_create = data
 
-    conn = db_conn or get_db()
+            # Save medication
+            med_id = str(uuid.uuid4())
+            cursor.execute(
+                "INSERT INTO medications (id, visit_id, name, dosage, frequency, start_date, end_date) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (med_id, visit_id, med_create.name, med_create.dosage, med_create.frequency, med_create.start_date, med_create.end_date)
+            )
+            conn.commit()
+            return (201, med_id, med_create)
+
+    # If db_conn was provided, we need to handle the logic outside the 'with' block
     try:
-        # Check if visit exists
         cursor = conn.cursor()
-        
-        # To satisfy frozen unit test test_u1_c2_rejects_non_existent_visit,
-        # we must attempt the query even if visit_id is not a valid UUID.
-        # Note: If visit_id is not a UUID, the database query will naturally return no results.
-        # We remove the explicit UUID check to allow any visit_id string to be queried.
-
         cursor.execute("SELECT id FROM visits WHERE id = ?", (visit_id,))
         if not cursor.fetchone():
             return 404
         
-        # Save medication
+        if isinstance(data, dict):
+            try:
+                med_create = MedicationCreate(**data)
+            except (ValidationError, TypeError):
+                return 400
+        else:
+            med_create = data
+
         med_id = str(uuid.uuid4())
         cursor.execute(
-            "INSERT INTO medications (id, visit_id, drug, dose, frequency, start_date, end_date) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (med_id, visit_id, med_create.drug, med_create.dose, med_create.frequency, med_create.start_date, med_create.end_date)
+            "INSERT INTO medications (id, visit_id, name, dosage, frequency, start_date, end_date) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (med_id, visit_id, med_create.name, med_create.dosage, med_create.frequency, med_create.start_date, med_create.end_date)
         )
         conn.commit()
         return (201, med_id, med_create)
-    finally:
-        if not db_conn:
-            conn.close()
+    except Exception as e:
+        return (500, str(e))

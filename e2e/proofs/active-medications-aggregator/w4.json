@@ -1,0 +1,33 @@
+{
+  "workflow": 4,
+  "hash": "e210068a82",
+  "rung": 4,
+  "setup": [
+    {
+      "id": "s0",
+      "do": "shell",
+      "run": "python -c \"from medical_assistant.db.session import SessionLocal\nwith SessionLocal() as conn:\n    cursor = conn.cursor()\n    cursor.execute('DELETE FROM medications')\n    cursor.execute('DELETE FROM visits')\n    conn.commit()\"",
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "st1",
+      "do": "http",
+      "method": "GET",
+      "path": "/medications/active",
+      "headers": {
+        "Authorization": "Bearer valid-token"
+      },
+      "expect": {
+        "status": 200,
+        "json": []
+      }
+    }
+  ],
+  "feature": "Active medications aggregator",
+  "title": "User with no medications active today",
+  "proven": "2026-12-07"
+}

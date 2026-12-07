@@ -4,8 +4,8 @@ from datetime import date
 from uuid import UUID
 
 class MedicationBase(BaseModel):
-    drug: str
-    dose: str
+    name: str
+    dosage: str
     frequency: str
     start_date: Union[date, str]
     end_date: Optional[Union[date, str]] = None

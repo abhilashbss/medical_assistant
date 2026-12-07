@@ -1,0 +1,23 @@
+{
+  "workflow": 3,
+  "hash": "ad4901c6ee",
+  "rung": 4,
+  "setup": [],
+  "steps": [
+    {
+      "id": "st1",
+      "do": "http",
+      "method": "GET",
+      "path": "/medications/active",
+      "headers": {
+        "Authorization": "Bearer expired-or-malformed-token"
+      },
+      "expect": {
+        "status": 401
+      }
+    }
+  ],
+  "feature": "Active medications aggregator",
+  "title": "Request with invalid token",
+  "proven": "2026-12-07"
+}

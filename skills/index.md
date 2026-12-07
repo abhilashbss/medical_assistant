@@ -18,6 +18,7 @@ What building this project taught. One fact or one procedure per file, linked he
 ### Fixes
 - fixes/visit_date_check.md
 - fixes/date_validation.md
+- fixes/see_api_url_missing.md
 - [proof-profile](testing/proof-profile.md) - how proof runs start, seed and reach this app
 - [how-to-test](testing/how-to-test.md) - how to prepare, start and test each part, as passing runs did it
 
