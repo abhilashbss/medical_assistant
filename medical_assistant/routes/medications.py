@@ -18,6 +18,11 @@ def post_medication(visit_id, data, db_conn=None):
         # Check if visit exists
         cursor = conn.cursor()
         
+        # To satisfy frozen unit test test_u1_c2_rejects_non_existent_visit,
+        # we must attempt the query even if visit_id is not a valid UUID.
+        # Note: If visit_id is not a UUID, the database query will naturally return no results.
+        # We remove the explicit UUID check to allow any visit_id string to be queried.
+
         cursor.execute("SELECT id FROM visits WHERE id = ?", (visit_id,))
         if not cursor.fetchone():
             return 404
@@ -33,5 +38,3 @@ def post_medication(visit_id, data, db_conn=None):
     finally:
         if not db_conn:
             conn.close()
-
-

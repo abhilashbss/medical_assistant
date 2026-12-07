@@ -30,3 +30,8 @@ async def db():
 async def repository(db):
     from medical_assistant.db.repository import VisitRepository
     return VisitRepository(db)
+
+@pytest.fixture(autouse=True)
+def setup_db():
+    from medical_assistant.db.session import init_db
+    init_db()

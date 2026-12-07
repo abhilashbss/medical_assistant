@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, Union
 from datetime import date
 from uuid import UUID
 
@@ -7,8 +7,8 @@ class MedicationBase(BaseModel):
     drug: str
     dose: str
     frequency: str
-    start_date: date
-    end_date: Optional[date] = None
+    start_date: Union[date, str]
+    end_date: Optional[Union[date, str]] = None
 
 class MedicationCreate(MedicationBase):
     pass

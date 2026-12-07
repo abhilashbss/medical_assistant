@@ -60,22 +60,26 @@ async def test_create_visit_missing_field(client, setup_database):
 
 @pytest.mark.asyncio
 async def test_get_visit_ownership(client, setup_database):
-    """Get own visit returns 200; get another user's visit returns 404"""
+    """Get own visit returns 200 and includes medications; get another user's visit returns 404"""
     payload = {"visit_date": "2023-10-01", "doctor_name": "Dr. Smith"}
     create_res = await client.post("/visits/", json=payload)
     visit_id = create_res.json()["id"]
 
     get_res = await client.get(f"/visits/{visit_id}")
     assert get_res.status_code == 200
+    data = get_res.json()
+    assert "medications" in data
+    assert isinstance(data["medications"], list)
+
 
 @pytest.mark.asyncio
 async def test_list_visits_ordering(client, setup_database):
     """Visit list is returned in reverse chronological order"""
     # Clear existing visits for this user to ensure test isolation
     from medical_assistant.db.session import get_db
-    async for db in get_db():
-        await db.execute("DELETE FROM visits WHERE user_id = ?", ("test_user",))
-        await db.commit()
+    with get_db() as db:
+        db.execute("DELETE FROM visits WHERE user_id = ?", ("test_user",))
+        db.commit()
 
     await client.post("/visits/", json={"visit_date": "2023-01-01", "doctor_name": "Dr. A"})
     await client.post("/visits/", json={"visit_date": "2023-12-01", "doctor_name": "Dr. B"})
