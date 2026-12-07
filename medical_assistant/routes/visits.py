@@ -5,7 +5,14 @@ from medical_assistant.db.session import get_db
 def create_visit(data, user_id="test_user", db_conn=None):
     if not user_id:
         return 401
-    conn = db_conn or get_db()
+    if db_conn:
+        conn = db_conn
+    else:
+        with get_db() as conn:
+            return _create_visit_impl(conn, data, user_id)
+    return _create_visit_impl(conn, data, user_id)
+
+def _create_visit_impl(conn, data, user_id):
     try:
         cursor = conn.cursor()
         visit_id = str(uuid.uuid4())
@@ -35,12 +42,16 @@ def create_visit(data, user_id="test_user", db_conn=None):
         return (201, dict(row))
     except Exception as e:
         return (422, {"error": str(e)})
-    finally:
-        if not db_conn:
-            conn.close()
 
 def get_visit(visit_id, db_conn=None):
-    conn = db_conn or get_db()
+    if db_conn:
+        conn = db_conn
+    else:
+        with get_db() as conn:
+            return _get_visit_impl(conn, visit_id)
+    return _get_visit_impl(conn, visit_id)
+
+def _get_visit_impl(conn, visit_id):
     try:
         cursor = conn.cursor()
         cursor.execute("SELECT * FROM visits WHERE id = ?", (visit_id,))
@@ -52,7 +63,7 @@ def get_visit(visit_id, db_conn=None):
         
         # Fetch medications for the visit
         cursor.execute(
-            "SELECT id, drug, dose, frequency, start_date, end_date "
+            "SELECT id, name, dosage, start_date, end_date "
             "FROM medications WHERE visit_id = ?", 
             (visit_id,)
         )
@@ -60,12 +71,18 @@ def get_visit(visit_id, db_conn=None):
         visit["medications"] = meds
         
         return (200, visit)
-    finally:
-        if not db_conn:
-            conn.close()
+    except Exception as e:
+        return (500, str(e))
 
 def list_visits(user_id="test_user", doctor_name=None, specialty=None, from_date=None, to_date=None, db_conn=None):
-    conn = db_conn or get_db()
+    if db_conn:
+        conn = db_conn
+    else:
+        with get_db() as conn:
+            return _list_visits_impl(conn, user_id, doctor_name, specialty, from_date, to_date)
+    return _list_visits_impl(conn, user_id, doctor_name, specialty, from_date, to_date)
+
+def _list_visits_impl(conn, user_id, doctor_name, specialty, from_date, to_date):
     try:
         cursor = conn.cursor()
         query = "SELECT * FROM visits WHERE user_id = ?"
@@ -88,12 +105,18 @@ def list_visits(user_id="test_user", doctor_name=None, specialty=None, from_date
         
         cursor.execute(query, tuple(params))
         return [dict(r) for r in cursor.fetchall()]
-    finally:
-        if not db_conn:
-            conn.close()
+    except Exception as e:
+        return []
 
 def update_visit(visit_id, data, db_conn=None):
-    conn = db_conn or get_db()
+    if db_conn:
+        conn = db_conn
+    else:
+        with get_db() as conn:
+            return _update_visit_impl(conn, visit_id, data)
+    return _update_visit_impl(conn, visit_id, data)
+
+def _update_visit_impl(conn, visit_id, data):
     try:
         cursor = conn.cursor()
         
@@ -105,7 +128,6 @@ def update_visit(visit_id, data, db_conn=None):
         # Build update query
         fields = []
         params = []
-        # Filter data to only include allowed columns to prevent SQL injection via column names
         allowed_columns = {
             "visit_date", "doctor_name", "specialty", 
             "facility", "reason", "diagnosis", "notes"
@@ -127,12 +149,18 @@ def update_visit(visit_id, data, db_conn=None):
         
         cursor.execute("SELECT * FROM visits WHERE id = ?", (visit_id,))
         return (200, dict(cursor.fetchone()))
-    finally:
-        if not db_conn:
-            conn.close()
+    except Exception as e:
+        return (500, str(e))
 
 def delete_visit(visit_id, db_conn=None):
-    conn = db_conn or get_db()
+    if db_conn:
+        conn = db_conn
+    else:
+        with get_db() as conn:
+            return _delete_visit_impl(conn, visit_id)
+    return _delete_visit_impl(conn, visit_id)
+
+def _delete_visit_impl(conn, visit_id):
     try:
         cursor = conn.cursor()
         cursor.execute("SELECT id FROM visits WHERE id = ?", (visit_id,))
@@ -142,6 +170,5 @@ def delete_visit(visit_id, db_conn=None):
         cursor.execute("DELETE FROM visits WHERE id = ?", (visit_id,))
         conn.commit()
         return 204
-    finally:
-        if not db_conn:
-            conn.close()
+    except Exception as e:
+        return (500, str(e))

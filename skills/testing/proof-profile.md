@@ -13,17 +13,31 @@ Measured by a proof run on 2026-12-07 (stack: python).
 
 ## Start the app
 
-- setup: `python -m pytest tests/functional/setup_test_db.py`
-- serve: not known yet
+- setup: `python migrations/seed.py`
+- serve: `$( [ -x .venv/bin/python ] && echo .venv/bin/python || { [ -x venv/bin/python ] && echo venv/bin/python; } || echo python3 ) -m uvicorn medical_assistant.main:app --host 127.0.0.1 --port $PORT` (the daemon sets $PORT)
 
 ## Seed and sign in
 
-- Run `python -c "import uuid; from medical_assistant.db.session import get_db; conn = `: `python -c "import uuid; from medical_assistant.db.session import get_db; conn = get_db(); cursor = conn.cursor(); visit_id = 'visit-123'; cursor.execute('INSERT OR REPLACE INTO visits (id, user_id, vi`
-- Run `python -c "import uuid; from medical_assistant.db.session import get_db; conn = `: `python -c "import uuid; from medical_assistant.db.session import get_db; conn = get_db(); cursor = conn.cursor(); visit_id = 'visit-456'; cursor.execute('INSERT OR REPLACE INTO visits (id, user_id, vi`
-- Run `python -c "import uuid; from medical_assistant.db.session import get_db; conn = `: `python -c "import uuid; from medical_assistant.db.session import get_db; conn = get_db(); cursor = conn.cursor(); visit_id = 'visit-789'; cursor.execute('INSERT OR REPLACE INTO visits (id, user_id, vi`
+- Run `python -c "from medical_assistant.db.session import SessionLocal
+with SessionLoc`: `python -c "from medical_assistant.db.session import SessionLocal
+with SessionLocal() as conn:
+    cursor = conn.cursor()
+    cursor.execute('DELETE FROM medications')
+    cursor.execute('DELETE FROM v`
+- Run `python -c "from medical_assistant.db.session import SessionLocal
+with SessionLoc`: `python -c "from medical_assistant.db.session import SessionLocal
+with SessionLocal() as conn:
+    cursor = conn.cursor()
+    cursor.execute('INSERT OR REPLACE INTO medications (id, visit_id, name, dos`
+- Run `python -c "from medical_assistant.db.session import SessionLocal
+with SessionLoc`: `python -c "from medical_assistant.db.session import SessionLocal
+with SessionLocal() as conn:
+    cursor = conn.cursor()
+    cursor.execute('DELETE FROM medications')
+    cursor.execute('DELETE FROM v`
 
 ## What reaches the code
 
-- Changed: 2 codes, 2 migrations, 1 model, 2 routes
+- Changed: 4 codes, 2 migrations, 2 models, 4 routes
 - Reached by: POST /visits/, GET /visits/{visitId}, GET /visits/, PUT /visits/{visitId}, DELETE /visits/{visitId}, POST /visits/{visitId}/medications
 <!-- runctl:proof:end -->

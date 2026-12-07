@@ -1,0 +1,20 @@
+{
+  "workflow": 2,
+  "hash": "8446cae315",
+  "rung": 4,
+  "setup": [],
+  "steps": [
+    {
+      "id": "st1",
+      "do": "http",
+      "method": "GET",
+      "path": "/medications/active",
+      "expect": {
+        "status": 401
+      }
+    }
+  ],
+  "feature": "Active medications aggregator",
+  "title": "Unauthorized request to active medications",
+  "proven": "2026-12-07"
+}

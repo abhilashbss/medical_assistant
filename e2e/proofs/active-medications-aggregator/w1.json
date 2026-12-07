@@ -1,0 +1,48 @@
+{
+  "workflow": 1,
+  "hash": "f1ff0cbc2c",
+  "rung": 4,
+  "setup": [
+    {
+      "id": "s0",
+      "do": "shell",
+      "run": "python -c \"from medical_assistant.db.session import SessionLocal\nwith SessionLocal() as conn:\n    cursor = conn.cursor()\n    cursor.execute('DELETE FROM medications')\n    cursor.execute('DELETE FROM visits')\n    cursor.execute('INSERT OR REPLACE INTO visits (id, user_id, visit_date, doctor_name) VALUES (?, ?, ?, ?)', ('visit-123', 'user-1', '2026-12-01', 'Dr. Smith'))\n    conn.commit()\"",
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "id": "s1",
+      "do": "shell",
+      "run": "python -c \"from medical_assistant.db.session import SessionLocal\nwith SessionLocal() as conn:\n    cursor = conn.cursor()\n    cursor.execute('INSERT OR REPLACE INTO medications (id, visit_id, name, dosage, start_date, end_date, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ('med-123', 'visit-123', 'Amoxicillin', '500mg', '2026-12-01', '2026-12-31', '2026-12-01 10:00:00'))\n    conn.commit()\"",
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "steps": [
+    {
+      "id": "st1",
+      "do": "http",
+      "method": "GET",
+      "path": "/medications/active",
+      "headers": {
+        "Authorization": "Bearer valid-token"
+      },
+      "expect": {
+        "status": 200,
+        "json": [
+          {
+            "id": "med-123",
+            "name": "Amoxicillin",
+            "visit_id": "visit-123",
+            "doctor_name": "Dr. Smith"
+          }
+        ]
+      }
+    }
+  ],
+  "feature": "Active medications aggregator",
+  "title": "Aggregate active medications across multiple visits",
+  "proven": "2026-12-07"
+}
