@@ -44,7 +44,22 @@ class VisitMedication(Base):
     visit = relationship("Visit", back_populates="medications")
     medication = relationship("Medication", back_populates="visit_links")
 
+class VisitAttachment(Base):
+    __tablename__ = "visit_attachments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    visit_id = Column(Integer, ForeignKey("visits.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(String, nullable=False, index=True)
+    filename = Column(String, nullable=False)
+    content_type = Column(String, nullable=False)
+    file_size = Column(Integer, nullable=False)
+    storage_path = Column(String, nullable=False)
+    uploaded_at = Column(DateTime, server_default=func.now())
+
+    visit = relationship("Visit", backref="attachments")
+
 DATABASE_URL = "sqlite+aiosqlite:///./test_functional.db"
+
 engine = create_async_engine(DATABASE_URL)
 AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
