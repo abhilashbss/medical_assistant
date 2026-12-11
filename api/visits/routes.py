@@ -3,11 +3,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, delete, desc
 from pydantic import BaseModel, field_validator
 from datetime import date
-from typing import List
+from typing import List, Dict
 from .models import AsyncSessionLocal, Visit
 from .visit_repository import VisitRepository
 
 router = APIRouter(prefix="/visits", tags=["visits"])
+
+class VisitSummaryResponse(BaseModel):
+    total_count: int
+    counts_by_specialty: Dict[str, int]
 
 class VisitBase(BaseModel):
     visit_date: date
@@ -48,12 +52,21 @@ class VisitResponse(VisitBase):
     id: int
     user_id: str
     
-    class Config:
+    class ConfigDict:
         from_attributes = True
 
 async def get_db():
     async with AsyncSessionLocal() as session:
         yield session
+
+@router.get("/summary", response_model=VisitSummaryResponse)
+async def get_visit_summary(request: Request, db: AsyncSession = Depends(get_db)):
+    user_id = request.headers.get("user_id")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="User not authenticated")
+    
+    repo = VisitRepository(db)
+    return await repo.get_summary(user_id)
 
 @router.post("/", response_model=VisitResponse, status_code=201)
 async def create_visit(visit: VisitCreate, request: Request, db: AsyncSession = Depends(get_db)):

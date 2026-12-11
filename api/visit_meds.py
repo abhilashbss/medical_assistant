@@ -3,20 +3,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from pydantic import BaseModel
 from typing import List
-from api.visits.models import AsyncSessionLocal, Visit, Medication, VisitMedication
+from api.visits.models import AsyncSessionLocal, Visit, Medication, VisitMedication, MedicationResponse
 
 router = APIRouter(prefix="/visits", tags=["visit-medications"])
 
-class MedicationResponse(BaseModel):
-    id: int
-    user_id: str
-    name: str
-    dosage: str | None = None
-    frequency: str | None = None
-    duration: str | None = None
-
-    class Config:
-        from_attributes = True
+# Removed MedicationResponse from here, now imported from api.visits.models
 
 async def get_db():
     async with AsyncSessionLocal() as session:
