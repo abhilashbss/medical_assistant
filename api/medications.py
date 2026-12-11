@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from pydantic import BaseModel
 from typing import List, Optional
-from api.visits.models import AsyncSessionLocal, Medication
+from api.visits.models import AsyncSessionLocal, Medication, MedicationResponse
 
 router = APIRouter(prefix="/medications", tags=["medications"])
 
@@ -12,17 +12,6 @@ class MedicationCreate(BaseModel):
     dosage: Optional[str] = None
     frequency: Optional[str] = None
     duration: Optional[str] = None
-
-class MedicationResponse(BaseModel):
-    id: int
-    user_id: str
-    name: str
-    dosage: Optional[str]
-    frequency: Optional[str]
-    duration: Optional[str]
-
-    class Config:
-        from_attributes = True
 
 async def get_db():
     async with AsyncSessionLocal() as session:

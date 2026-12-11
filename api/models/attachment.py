@@ -12,5 +12,5 @@ class AttachmentMetadata(BaseModel):
     storage_path: str
     uploaded_at: datetime
 
-    class Config:
+    class ConfigDict:
         from_attributes = True

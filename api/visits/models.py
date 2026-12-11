@@ -5,6 +5,18 @@ from datetime import datetime
 
 Base = declarative_base()
 
+from pydantic import BaseModel, ConfigDict
+from typing import Optional
+
+class MedicationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    user_id: str
+    name: str
+    dosage: Optional[str] = None
+    frequency: Optional[str] = None
+    duration: Optional[str] = None
+
 class Visit(Base):
     __tablename__ = "visits"
 
